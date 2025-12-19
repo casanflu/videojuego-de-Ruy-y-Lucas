@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Stickman vs Monstruos</title>
+  <style>
+    body {
+      background: #111;
+      margin: 0;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      margin: auto;
+      background: #222;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="game" width="800" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+// Jugador (Stickman)
+const player = {
+  x: 100,
+  y: 300,
+  width: 20,
+  height: 40,
+  speed: 5
+};
+
+// Balas
+let bullets = [];
+
+// Monstruos
+let monsters = [];
+
+// Puntos
+let score = 0;
+
+// Controles
+const keys = {};
+document.addEventListener("keydown", e => keys[e.code] = true);
+document.addEventListener("keyup", e => keys[e.code] = false);
+
+// Crear monstruos
+function spawnMonster() {
+  monsters.push({
+    x: canvas.width,
+    y: 300,
+    width: 30,
+    height: 40,
+    speed: 2
+  });
+}
+
+// Dibujar stickman
+function drawPlayer() {
+  ctx.strokeStyle = "white";
+  ctx.lineWidth = 2;
+
+  // Cabeza
+  ctx.beginPath();
+  ctx.arc(player.x, player.y - 30, 10, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Cuerpo
+  ctx.beginPath();
+  ctx.moveTo(player.x, player.y - 20);
+  ctx.lineTo(player.x, player.y + 10);
+  ctx.stroke();
+
+  // Brazos
+  ctx.beginPath();
+  ctx.moveTo(player.x - 10, player.y - 10);
+  ctx.lineTo(player.x + 10, player.y - 10);
+  ctx.stroke();
+
+  // Piernas
+  ctx.beginPath();
+  ctx.moveTo(player.x, player.y + 10);
+  ctx.lineTo(player.x - 10, player.y + 30);
+  ctx.moveTo(player.x, player.y + 10);
+  ctx.lineTo(player.x + 10, player.y + 30);
+  ctx.stroke();
+}
+
+// Disparar
+function shoot() {
+  bullets.push({
+    x: player.x + 10,
+    y: player.y - 10,
+    speed: 7
+  });
+}
+
+// Actualizar juego
+function update() {
+  // Movimiento
+  if (keys["ArrowRight"]) player.x += player.speed;
+  if (keys["ArrowLeft"]) player.x -= player.speed;
+
+  // Disparo
+  if (keys["Space"]) {
+    shoot();
+    keys["Space"] = false;
+  }
+
+  // Balas
+  bullets.forEach(b => b.x += b.speed);
+  bullets = bullets.filter(b => b.x < canvas.width);
+
+  // Monstruos
+  monsters.forEach(m => m.x -= m.speed);
+
+  // Colisiones
+  bullets.forEach((b, bi) => {
+    monsters.forEach((m, mi) => {
+      if (
+        b.x < m.x + m.width &&
+        b.x + 5 > m.x &&
+        b.y < m.y + m.height &&
+        b.y + 5 > m.y
+      ) {
+        bullets.splice(bi, 1);
+        monsters.splice(mi, 1);
+        score++;
+      }
+    });
+  });
+}
+
+// Dibujar todo
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  drawPlayer();
+
+  // Balas
+  ctx.fillStyle = "yellow";
+  bullets.forEach(b => ctx.fillRect(b.x, b.y, 5, 5));
+
+  // Monstruos
+  ctx.fillStyle = "red";
+  monsters.forEach(m => ctx.fillRect(m.x, m.y, m.width, m.height));
+
+  // Puntos
+  ctx.fillStyle = "white";
+  ctx.font = "20px Arial";
+  ctx.fillText("Puntos: " + score, 20, 30);
+}
+
+// Bucle del juego
+function gameLoop() {
+  update();
+  draw();
+  requestAnimationFrame(gameLoop);
+}
+
+// Crear monstruos cada 2 segundos
+setInterval(spawnMonster, 2000);
+
+// Iniciar
+gameLoop();
+</script>
+
+</body>
+</html>
